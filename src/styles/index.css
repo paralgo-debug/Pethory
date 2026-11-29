@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens PROVISÓRIOS. Trocar pelos valores da paleta oficial aprovada da Pethory. */
+:root {
+  --brand: 22 163 74;
+  --brand-strong: 21 128 61;
+  --brand-soft: 220 252 231;
+  --surface: 248 250 249;
+  --card: 255 255 255;
+  --ink: 15 23 20;
+  --muted: 92 107 100;
+  --line: 223 230 226;
+}
+
+.dark {
+  --brand: 74 222 128;
+  --brand-strong: 34 197 94;
+  --brand-soft: 20 46 32;
+  --surface: 12 18 15;
+  --card: 20 29 24;
+  --ink: 238 244 240;
+  --muted: 160 176 167;
+  --line: 40 54 47;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-surface text-ink font-sans antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display;
+  }
+}
