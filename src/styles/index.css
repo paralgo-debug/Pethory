@@ -2,27 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tokens PROVISÓRIOS. Trocar pelos valores da paleta oficial aprovada da Pethory. */
+/*
+  Paleta oficial da Pethory:
+  Verde principal  #168A68
+  Verde secundário #48B995
+  Verde escuro     #153D35
+  Verde muito claro #F1F8F4
+  Branco           #FFFFFF
+*/
 :root {
-  --brand: 22 163 74;
-  --brand-strong: 21 128 61;
-  --brand-soft: 220 252 231;
-  --surface: 248 250 249;
-  --card: 255 255 255;
-  --ink: 15 23 20;
-  --muted: 92 107 100;
-  --line: 223 230 226;
+  --brand: #168a68;
+  --brand-secondary: #48b995;
+  --brand-dark: #153d35;
+  --brand-soft: #f1f8f4;
+
+  --surface: #f1f8f4;
+  --card: #ffffff;
+  --ink: #153d35;
+  --muted: color-mix(in srgb, var(--ink) 70%, transparent);
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --on-brand: #ffffff;
 }
 
 .dark {
-  --brand: 74 222 128;
-  --brand-strong: 34 197 94;
-  --brand-soft: 20 46 32;
-  --surface: 12 18 15;
-  --card: 20 29 24;
-  --ink: 238 244 240;
-  --muted: 160 176 167;
-  --line: 40 54 47;
+  --brand: #48b995;
+  --brand-secondary: #168a68;
+  --brand-dark: #153d35;
+  --brand-soft: color-mix(in srgb, #153d35 82%, #48b995 18%);
+
+  --surface: #153d35;
+  --card: color-mix(in srgb, #153d35 90%, #ffffff 10%);
+  --ink: #f1f8f4;
+  --muted: color-mix(in srgb, var(--ink) 72%, transparent);
+  --line: color-mix(in srgb, var(--ink) 16%, transparent);
+  --on-brand: #153d35;
 }
 
 @layer base {
