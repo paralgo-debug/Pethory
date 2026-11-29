@@ -37,6 +37,11 @@ export interface AuthContextValue {
   refreshEstablishment: () => Promise<void>;
   signIn: (email: string, senha: string) => Promise<AuthResult>;
   signUp: (params: SignUpParams) => Promise<SignUpResult>;
+  /**
+   * Abre o login do Google. Sem erro, o navegador sai para o Google e volta em /entrar já logado.
+   * Em caso de erro, devolve a mensagem em português.
+   */
+  signInWithGoogle: () => Promise<AuthResult>;
   signOut: () => Promise<AuthResult>;
   requestPasswordReset: (email: string) => Promise<AuthResult>;
   updatePassword: (novaSenha: string) => Promise<AuthResult>;

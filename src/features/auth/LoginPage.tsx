@@ -1,12 +1,15 @@
 /**
- * Tela /entrar: e-mail e senha. Depois de entrar, o GuestOnly leva ao destino guardado ou ao correto.
+ * Tela /entrar: Google ou e-mail e senha. Depois de entrar, o GuestOnly leva ao destino guardado ou ao correto.
+ * Também mostra o erro devolvido na URL quando o retorno do Google falha ou é cancelado.
  * Exemplo: <Route path="/entrar" element={<LoginPage />} />
  */
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Button, InlineAlert, TextField } from "../../components";
+import { readAuthUrlError } from "./authErrors";
 import { AuthLayout } from "./AuthLayout";
+import { GoogleButton, OrDivider } from "./GoogleButton";
 import { GuestOnly } from "./GuestOnly";
 import { useAuth } from "./useAuth";
 import { validateEmail } from "./validators";
@@ -19,12 +22,12 @@ interface LoginErrors {
   password?: string;
 }
 
-function LoginForm() {
+function LoginForm({ initialError }: { initialError: string | null }) {
   const { signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<LoginErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(initialError);
   const [submitting, setSubmitting] = useState(false);
   const busy = useRef(false);
 
@@ -64,9 +67,14 @@ function LoginForm() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <div className="space-y-4">
         {formError ? <InlineAlert tone="danger">{formError}</InlineAlert> : null}
+        <GoogleButton onError={setFormError} disabled={submitting} />
+      </div>
 
+      <OrDivider />
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <TextField
           label="E-mail"
           name="email"
@@ -107,9 +115,21 @@ function LoginForm() {
 }
 
 export function LoginPage() {
+  // Lido aqui (fora do GuestOnly) para não se perder quando o GuestOnly mostra o carregamento.
+  const [urlError] = useState<string | null>(() =>
+    readAuthUrlError(window.location.search, window.location.hash),
+  );
+
+  // Limpa os parâmetros de erro da barra de endereço para não reaparecerem ao recarregar.
+  useEffect(() => {
+    if (urlError !== null) {
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+  }, [urlError]);
+
   return (
     <GuestOnly>
-      <LoginForm />
+      <LoginForm initialError={urlError} />
     </GuestOnly>
   );
 }

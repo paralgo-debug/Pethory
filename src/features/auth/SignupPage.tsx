@@ -1,5 +1,5 @@
 /**
- * Tela /cadastrar: cria a conta do pet shop. Se o e-mail precisar de confirmação, mostra o aviso;
+ * Tela /cadastrar: Google ou cadastro por e-mail. Se o e-mail precisar de confirmação, mostra o aviso;
  * se já houver sessão, o GuestOnly leva ao destino correto.
  * Exemplo: <Route path="/cadastrar" element={<SignupPage />} />
  */
@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { Button, InlineAlert, TextField } from "../../components";
 import { AuthLayout } from "./AuthLayout";
 import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
+import { GoogleButton, OrDivider } from "./GoogleButton";
 import { GuestOnly } from "./GuestOnly";
 import { useAuth } from "./useAuth";
 import {
@@ -99,9 +100,14 @@ function SignupForm() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <div className="space-y-4">
         {formError ? <InlineAlert tone="danger">{formError}</InlineAlert> : null}
+        <GoogleButton onError={setFormError} disabled={submitting} />
+      </div>
 
+      <OrDivider />
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <TextField
           label="Nome do pet shop"
           name="shopName"

@@ -2,10 +2,14 @@
  * Traduz erros do Supabase Auth para mensagens curtas em português.
  * Exemplo: const msg = translateAuthError(error);
  * Usa o código do erro primeiro; a mensagem em inglês só como reserva.
+ * Também traduz erros do login com Google (translateGoogleError e readAuthUrlError).
  */
 
 export const EMAIL_ALREADY_REGISTERED_MESSAGE =
   "Este e-mail já está cadastrado. Entre com sua senha ou recupere o acesso.";
+
+export const GOOGLE_SIGN_IN_ERROR_MESSAGE =
+  "Não foi possível entrar com o Google. Tente de novo ou use e-mail e senha.";
 
 const GENERIC_MESSAGE = "Não foi possível concluir agora. Tente de novo em instantes.";
 const NETWORK_MESSAGE = "Sem conexão com a internet. Verifique o sinal e tente de novo.";
@@ -99,4 +103,39 @@ export function translateAuthError(error: unknown): string {
   }
 
   return GENERIC_MESSAGE;
+}
+
+/**
+ * Erro ao abrir o login do Google: mantém as mensagens específicas (sem internet, limite de
+ * tentativas) e troca a mensagem genérica pela do Google (ex.: provedor ainda não configurado).
+ */
+export function translateGoogleError(error: unknown): string {
+  const message = translateAuthError(error);
+  return message === GENERIC_MESSAGE ? GOOGLE_SIGN_IN_ERROR_MESSAGE : message;
+}
+
+/**
+ * Lê erros devolvidos na URL depois do retorno do Google/Supabase (parâmetros error,
+ * error_code e error_description, na query ou no hash). Devolve a mensagem em português,
+ * ou null quando não há erro na URL.
+ * Exemplo: readAuthUrlError(window.location.search, window.location.hash)
+ */
+export function readAuthUrlError(search: string, hash: string): string | null {
+  const sources = [
+    new URLSearchParams(search),
+    new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash),
+  ];
+
+  for (const params of sources) {
+    const error = params.get("error");
+    const description = params.get("error_description");
+    if (error === null && description === null) continue;
+
+    const code = (params.get("error_code") ?? "").toLowerCase();
+    const text = `${error ?? ""} ${description ?? ""}`.toLowerCase();
+    // Link de e-mail vencido também pode chegar em /entrar.
+    if (code === "otp_expired" || text.includes("expired")) return EXPIRED_MESSAGE;
+    return GOOGLE_SIGN_IN_ERROR_MESSAGE;
+  }
+  return null;
 }

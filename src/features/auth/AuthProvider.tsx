@@ -14,7 +14,11 @@ import {
   type SignUpParams,
   type SignUpResult,
 } from "./authContext";
-import { EMAIL_ALREADY_REGISTERED_MESSAGE, translateAuthError } from "./authErrors";
+import {
+  EMAIL_ALREADY_REGISTERED_MESSAGE,
+  translateAuthError,
+  translateGoogleError,
+} from "./authErrors";
 
 interface ProfileState {
   userId: string;
@@ -24,6 +28,18 @@ interface ProfileState {
 
 const UNIQUE_VIOLATION = "23505";
 const DEFAULT_SHOP_NAME = "Meu pet shop";
+const MAX_SHOP_NAME_LENGTH = 80;
+
+/** Nome sugerido para o pet shop: shop_name (cadastro por e-mail), full_name ou name (Google). */
+function pickShopName(meta: Record<string, unknown> | undefined): string {
+  for (const key of ["shop_name", "full_name", "name"]) {
+    const value = meta?.[key];
+    if (typeof value === "string" && value.trim() !== "") {
+      return value.trim().slice(0, MAX_SHOP_NAME_LENGTH);
+    }
+  }
+  return "";
+}
 
 async function fetchEstablishment(userId: string): Promise<EstablishmentRow | null> {
   const { data, error } = await supabase
@@ -36,14 +52,11 @@ async function fetchEstablishment(userId: string): Promise<EstablishmentRow | nu
 }
 
 /**
- * Busca o pet shop do usuário; se não existir, cria.
+ * Cria o pet shop do usuário e devolve a linha.
  * Seguro contra execução dupla (StrictMode, duas abas): se o insert falhar por
  * violação de unicidade, apenas busca de novo.
  */
-async function ensureEstablishment(userId: string, shopName: string): Promise<EstablishmentRow> {
-  const existing = await fetchEstablishment(userId);
-  if (existing) return existing;
-
+async function createEstablishment(userId: string, shopName: string): Promise<EstablishmentRow> {
   const { error } = await supabase
     .from("establishments")
     .insert({ owner_user_id: userId, name: shopName !== "" ? shopName : DEFAULT_SHOP_NAME });
@@ -74,9 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? null;
   const meta = session?.user.user_metadata as Record<string, unknown> | undefined;
   const accountType = typeof meta?.account_type === "string" ? meta.account_type : null;
-  const shopName = typeof meta?.shop_name === "string" ? meta.shop_name.trim() : "";
+  const suggestedName = pickShopName(meta);
 
   // 1) Sessão: leitura inicial + escuta de mudanças. Sem consultas ao banco dentro do callback.
+  // O supabase-js detecta a sessão na URL (retorno do Google) durante getSession().
   useEffect(() => {
     let active = true;
 
@@ -118,19 +132,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const load = async () => {
       try {
-        const [superadminResult, est] = await Promise.all([
+        const [superadminResult, existing] = await Promise.all([
           supabase.rpc("is_superadmin"),
-          accountType === "shop"
-            ? ensureEstablishment(userId, shopName)
-            : Promise.resolve<EstablishmentRow | null>(null),
+          fetchEstablishment(userId),
         ]);
         if (superadminResult.error) throw superadminResult.error;
+        const superadmin = superadminResult.data === true;
+
+        let est = existing;
+        // REVER quando existirem contas de tutor: aí será preciso distinguir o tipo de conta.
+        // Hoje (MVP) só existem donos de pet shop: quem está logado, não é superadmin e
+        // ainda não tem pet shop (cadastro por e-mail ou Google) recebe um.
+        if (est === null && (accountType === "shop" || !superadmin)) {
+          est = await createEstablishment(userId, suggestedName);
+        }
+
         if (cancelled) return;
-        setProfile({
-          userId,
-          isSuperadmin: superadminResult.data === true,
-          establishment: est,
-        });
+        setProfile({ userId, isSuperadmin: superadmin, establishment: est });
       } catch {
         if (!cancelled) setLoadError(true);
       }
@@ -140,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [sessionReady, userId, accountType, shopName, reloadKey]);
+  }, [sessionReady, userId, accountType, suggestedName, reloadKey]);
 
   const retryLoad = useCallback(() => {
     setLoadError(false);
@@ -187,6 +205,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signInWithGoogle = useCallback(async (): Promise<AuthResult> => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + "/entrar" },
+      });
+      return { error: error ? translateGoogleError(error) : null };
+    } catch (err) {
+      return { error: translateGoogleError(err) };
+    }
+  }, []);
+
   const signOut = useCallback(async (): Promise<AuthResult> => {
     const result = await run(async () => {
       const first = await supabase.auth.signOut();
@@ -229,6 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshEstablishment,
       signIn,
       signUp,
+      signInWithGoogle,
       signOut,
       requestPasswordReset,
       updatePassword,
@@ -242,6 +273,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshEstablishment,
       signIn,
       signUp,
+      signInWithGoogle,
       signOut,
       requestPasswordReset,
       updatePassword,
