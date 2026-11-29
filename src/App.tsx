@@ -52,7 +52,18 @@ export default function App() {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-5 py-10">
       <header className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-brand">Pethory</h1>
+        <h1 className="m-0">
+          <img
+            src="/logo-horizontal.png"
+            alt="Pethory"
+            className="h-10 w-auto dark:hidden"
+          />
+          <img
+            src="/logo-horizontal-dark.png"
+            alt="Pethory"
+            className="hidden h-10 w-auto dark:block"
+          />
+        </h1>
         <button
           onClick={toggle}
           className="rounded-lg border border-line bg-card px-3 py-2 text-sm font-medium"
@@ -75,7 +86,7 @@ export default function App() {
         <p className="mt-2 text-sm">
           {status === "checking" && <span className="text-muted">Verificando...</span>}
           {status === "ok" && (
-            <span className="font-medium text-brand-strong">Conectado ao Supabase.</span>
+            <span className="font-medium text-brand">Conectado ao Supabase.</span>
           )}
           {status === "error" && (
             <span className="font-medium text-red-600">
