@@ -1,5 +1,9 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Link, Route, Routes } from "react-router-dom";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./lib/supabase";
+
+// Página de demonstração dos componentes (rota /design)
+const ComponentsDemo = lazy(() => import("./components/ComponentsDemo"));
 
 type Status = "checking" | "ok" | "error";
 
@@ -26,7 +30,7 @@ function useTheme() {
   return { dark, toggle: () => setDark((d) => !d) };
 }
 
-export default function App() {
+function Home() {
   const { dark, toggle } = useTheme();
   const [status, setStatus] = useState<Status>("checking");
   const [detail, setDetail] = useState("");
@@ -76,8 +80,13 @@ export default function App() {
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="text-lg font-semibold">Projeto-base no ar</h2>
         <p className="mt-2 text-sm text-muted">
-          Esta é uma página de teste da Onda 0. Se você está lendo isto no celular, a
-          publicação está funcionando.
+          Esta é uma página de teste. Se você está lendo isto no celular, a publicação
+          está funcionando.
+        </p>
+        <p className="mt-3 text-sm">
+          <Link to="/design" className="font-medium text-brand underline">
+            Ver os componentes visuais
+          </Link>
         </p>
       </section>
 
@@ -98,5 +107,16 @@ export default function App() {
 
       <footer className="text-xs text-muted">Versão de teste. Nenhum dado real.</footer>
     </main>
+  );
+}
+
+export default function App() {
+  return (
+    <Suspense fallback={null}>
+      <Routes>
+        <Route path="/design" element={<ComponentsDemo />} />
+        <Route path="*" element={<Home />} />
+      </Routes>
+    </Suspense>
   );
 }
