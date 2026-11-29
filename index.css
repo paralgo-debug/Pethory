@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Paleta oficial da Pethory:
+  Verde principal  #168A68
+  Verde secundário #48B995
+  Verde escuro     #153D35
+  Verde muito claro #F1F8F4
+  Branco           #FFFFFF
+*/
+:root {
+  --brand: #168a68;
+  --brand-secondary: #48b995;
+  --brand-dark: #153d35;
+  --brand-soft: #f1f8f4;
+
+  --surface: #f1f8f4;
+  --card: #ffffff;
+  --ink: #153d35;
+  --muted: color-mix(in srgb, var(--ink) 70%, transparent);
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --on-brand: #ffffff;
+}
+
+.dark {
+  --brand: #48b995;
+  --brand-secondary: #168a68;
+  --brand-dark: #153d35;
+  --brand-soft: color-mix(in srgb, #153d35 82%, #48b995 18%);
+
+  --surface: #153d35;
+  --card: color-mix(in srgb, #153d35 90%, #ffffff 10%);
+  --ink: #f1f8f4;
+  --muted: color-mix(in srgb, var(--ink) 72%, transparent);
+  --line: color-mix(in srgb, var(--ink) 16%, transparent);
+  --on-brand: #153d35;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-surface text-ink font-sans antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display;
+  }
+}
