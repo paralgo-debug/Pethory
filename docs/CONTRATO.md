@@ -64,9 +64,11 @@ Uma conta só edita a própria pasta. Arquivos compartilhados só pela conta pri
 
 ## 5. Tema (tokens)
 
-Classes Tailwind: `bg-surface`, `bg-card`, `text-ink`, `text-muted`, `border-line`, `bg-brand`, `text-brand`, `bg-brand-soft`.
-Fontes: Sora (títulos, `font-display`) e Inter (texto, `font-sans`). Modo escuro pela classe `dark`.
-**Os valores de cor atuais são provisórios** e serão trocados pela paleta oficial em `src/styles/index.css`.
+Paleta oficial (não criar outras cores): verde principal `#168A68`, verde secundário `#48B995`, verde escuro `#153D35`, verde muito claro `#F1F8F4`, branco `#FFFFFF`.
+Classes Tailwind: `bg-surface`, `bg-card`, `text-ink`, `text-muted`, `border-line`, `bg-brand`, `text-brand`, `text-on-brand`, `bg-brand-secondary`, `bg-brand-dark`, `bg-brand-soft`.
+Botão principal: `bg-brand text-on-brand`.
+Fontes: Sora (títulos, `font-display`) e Inter (texto, `font-sans`). Modo escuro pela classe `dark`; as cores trocam sozinhas pelos tokens, sem usar hexadecimais nos componentes.
+Logos em `public/`: `logo-horizontal.png` (modo claro), `logo-horizontal-dark.png` (modo escuro), `icon-*.png` (ícone do app).
 
 ## 6. Conexão com o banco
 
