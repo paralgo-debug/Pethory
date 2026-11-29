@@ -49,3 +49,18 @@
     @apply font-display;
   }
 }
+
+/* ===== INÍCIO DO BLOCO ACRESCENTADO (Aux. 2): cores semânticas de estado ===== */
+:root {
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warning: #8a5300;
+  --warning-soft: #fff3d6;
+}
+.dark {
+  --danger: #ffb4ab;
+  --danger-soft: color-mix(in srgb, #153d35 84%, #ffb4ab 16%);
+  --warning: #f6c862;
+  --warning-soft: color-mix(in srgb, #153d35 86%, #f6c862 14%);
+}
+/* ===== FIM DO BLOCO ACRESCENTADO ===== */
