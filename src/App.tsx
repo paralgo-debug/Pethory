@@ -28,6 +28,7 @@ import {
   NewAppointmentPage,
 } from "./features/dashboard";
 import { OnboardingPage } from "./features/onboarding";
+import { SettingsPage } from "./features/settings/settingsExports";
 import {
   HelpPage,
   ServicesPage,
@@ -54,16 +55,6 @@ function ComingSoon({ title }: { title: string }) {
         </>
       ) : null}
     </main>
-  );
-}
-
-// Telas do painel que ainda serão construídas (tarefa 6B).
-function PanelPlaceholder({ title }: { title: string }) {
-  return (
-    <section className="flex flex-col gap-2 py-6">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="text-sm text-muted">Esta área ainda está em construção.</p>
-    </section>
   );
 }
 
@@ -94,7 +85,7 @@ export default function App() {
                 <Route path="pets/novo" element={<NewPetPage />} />
                 <Route path="pets/:id" element={<PetDetailPage />} />
                 <Route path="servicos" element={<ServicesPage />} />
-                <Route path="configuracoes" element={<PanelPlaceholder title="Configurações" />} />
+                <Route path="configuracoes" element={<SettingsPage />} />
                 <Route path="assinatura" element={<SubscriptionPage />} />
                 <Route path="ajuda" element={<HelpPage />} />
               </Route>
