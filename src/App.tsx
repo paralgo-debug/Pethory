@@ -12,6 +12,7 @@ import {
   useAuth,
 } from "./features/auth";
 import { LandingPage } from "./features/institutional";
+import { OnboardingPage } from "./features/onboarding";
 
 // Página de demonstração dos componentes (rota /design)
 const ComponentsDemo = lazy(() => import("./components/ComponentsDemo"));
@@ -49,7 +50,7 @@ export default function App() {
             <Route path="/design" element={<ComponentsDemo />} />
             <Route path="/agendar/:slug" element={<ComingSoon title="Página de agendamento" />} />
             <Route element={<RequireAuth />}>
-              <Route path="/configuracao" element={<ComingSoon title="Configuração do pet shop" />} />
+              <Route path="/configuracao" element={<OnboardingPage />} />
               <Route path="/painel/*" element={<ComingSoon title="Painel do pet shop" />} />
             </Route>
             <Route element={<RequireSuperadmin />}>
