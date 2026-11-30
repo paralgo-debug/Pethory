@@ -12,6 +12,13 @@ import {
   useAuth,
 } from "./features/auth";
 import { LandingPage } from "./features/institutional";
+import {
+  AgendaPage,
+  AppointmentDetailPage,
+  DashboardHomePage,
+  DashboardLayout,
+  NewAppointmentPage,
+} from "./features/dashboard";
 import { OnboardingPage } from "./features/onboarding";
 import { PublicBookingPage } from "./features/public-booking";
 
@@ -37,6 +44,16 @@ function ComingSoon({ title }: { title: string }) {
   );
 }
 
+// Telas do painel que ainda serão construídas (tarefa 6B).
+function PanelPlaceholder({ title }: { title: string }) {
+  return (
+    <section className="flex flex-col gap-2 py-6">
+      <h1 className="text-2xl font-bold">{title}</h1>
+      <p className="text-sm text-muted">Esta área ainda está em construção.</p>
+    </section>
+  );
+}
+
 export default function App() {
   return (
     <ToastProvider>
@@ -52,7 +69,18 @@ export default function App() {
             <Route path="/agendar/:slug" element={<PublicBookingPage />} />
             <Route element={<RequireAuth />}>
               <Route path="/configuracao" element={<OnboardingPage />} />
-              <Route path="/painel/*" element={<ComingSoon title="Painel do pet shop" />} />
+              <Route path="/painel" element={<DashboardLayout />}>
+                <Route index element={<DashboardHomePage />} />
+                <Route path="agenda" element={<AgendaPage />} />
+                <Route path="agenda/novo" element={<NewAppointmentPage />} />
+                <Route path="agenda/:id" element={<AppointmentDetailPage />} />
+                <Route path="tutores" element={<PanelPlaceholder title="Tutores" />} />
+                <Route path="pets" element={<PanelPlaceholder title="Pets" />} />
+                <Route path="servicos" element={<PanelPlaceholder title="Serviços" />} />
+                <Route path="configuracoes" element={<PanelPlaceholder title="Configurações" />} />
+                <Route path="assinatura" element={<PanelPlaceholder title="Assinatura" />} />
+                <Route path="ajuda" element={<PanelPlaceholder title="Ajuda e suporte" />} />
+              </Route>
             </Route>
             <Route element={<RequireSuperadmin />}>
               <Route path="/superadmin/*" element={<ComingSoon title="Painel superadmin" />} />
