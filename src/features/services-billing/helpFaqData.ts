@@ -9,7 +9,7 @@ export interface HelpFaqItem {
  * Turn on when the WhatsApp messages feature (task 7) is connected to the appointment detail screen.
  * While false, the WhatsApp question is hidden because the feature does not exist yet.
  */
-export const WHATSAPP_FEATURE_AVAILABLE = false;
+export const WHATSAPP_FEATURE_AVAILABLE = true;
 
 const baseItems: HelpFaqItem[] = [
   {
