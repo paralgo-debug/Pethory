@@ -13,6 +13,14 @@ import {
 } from "./features/auth";
 import { LandingPage } from "./features/institutional";
 import {
+  NewPetPage,
+  NewTutorPage,
+  PetDetailPage,
+  PetsPage,
+  TutorDetailPage,
+  TutorsPage,
+} from "./features/clients";
+import {
   AgendaPage,
   AppointmentDetailPage,
   DashboardHomePage,
@@ -20,6 +28,11 @@ import {
   NewAppointmentPage,
 } from "./features/dashboard";
 import { OnboardingPage } from "./features/onboarding";
+import {
+  HelpPage,
+  ServicesPage,
+  SubscriptionPage,
+} from "./features/services-billing/servicesBillingExports";
 import { PublicBookingPage } from "./features/public-booking";
 
 // Página de demonstração dos componentes (rota /design)
@@ -74,12 +87,16 @@ export default function App() {
                 <Route path="agenda" element={<AgendaPage />} />
                 <Route path="agenda/novo" element={<NewAppointmentPage />} />
                 <Route path="agenda/:id" element={<AppointmentDetailPage />} />
-                <Route path="tutores" element={<PanelPlaceholder title="Tutores" />} />
-                <Route path="pets" element={<PanelPlaceholder title="Pets" />} />
-                <Route path="servicos" element={<PanelPlaceholder title="Serviços" />} />
+                <Route path="tutores" element={<TutorsPage />} />
+                <Route path="tutores/novo" element={<NewTutorPage />} />
+                <Route path="tutores/:id" element={<TutorDetailPage />} />
+                <Route path="pets" element={<PetsPage />} />
+                <Route path="pets/novo" element={<NewPetPage />} />
+                <Route path="pets/:id" element={<PetDetailPage />} />
+                <Route path="servicos" element={<ServicesPage />} />
                 <Route path="configuracoes" element={<PanelPlaceholder title="Configurações" />} />
-                <Route path="assinatura" element={<PanelPlaceholder title="Assinatura" />} />
-                <Route path="ajuda" element={<PanelPlaceholder title="Ajuda e suporte" />} />
+                <Route path="assinatura" element={<SubscriptionPage />} />
+                <Route path="ajuda" element={<HelpPage />} />
               </Route>
             </Route>
             <Route element={<RequireSuperadmin />}>
