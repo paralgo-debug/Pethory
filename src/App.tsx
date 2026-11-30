@@ -13,6 +13,7 @@ import {
 } from "./features/auth";
 import { LandingPage } from "./features/institutional";
 import { OnboardingPage } from "./features/onboarding";
+import { PublicBookingPage } from "./features/public-booking";
 
 // Página de demonstração dos componentes (rota /design)
 const ComponentsDemo = lazy(() => import("./components/ComponentsDemo"));
@@ -48,7 +49,7 @@ export default function App() {
             <Route path="/recuperar-senha" element={<ForgotPasswordPage />} />
             <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
             <Route path="/design" element={<ComponentsDemo />} />
-            <Route path="/agendar/:slug" element={<ComingSoon title="Página de agendamento" />} />
+            <Route path="/agendar/:slug" element={<PublicBookingPage />} />
             <Route element={<RequireAuth />}>
               <Route path="/configuracao" element={<OnboardingPage />} />
               <Route path="/painel/*" element={<ComingSoon title="Painel do pet shop" />} />
