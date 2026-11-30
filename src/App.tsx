@@ -30,6 +30,10 @@ import {
 import { OnboardingPage } from "./features/onboarding";
 import { SettingsPage } from "./features/settings/settingsExports";
 import {
+  WhatsappMessagesSection,
+  WhatsappReminderQueuePage,
+} from "./features/whatsapp/whatsappExports";
+import {
   HelpPage,
   ServicesPage,
   SubscriptionPage,
@@ -77,7 +81,15 @@ export default function App() {
                 <Route index element={<DashboardHomePage />} />
                 <Route path="agenda" element={<AgendaPage />} />
                 <Route path="agenda/novo" element={<NewAppointmentPage />} />
-                <Route path="agenda/:id" element={<AppointmentDetailPage />} />
+                <Route
+                  path="agenda/:id"
+                  element={
+                    <AppointmentDetailPage
+                      renderExtras={(ctx) => <WhatsappMessagesSection context={ctx} />}
+                    />
+                  }
+                />
+                <Route path="lembretes" element={<WhatsappReminderQueuePage />} />
                 <Route path="tutores" element={<TutorsPage />} />
                 <Route path="tutores/novo" element={<NewTutorPage />} />
                 <Route path="tutores/:id" element={<TutorDetailPage />} />
