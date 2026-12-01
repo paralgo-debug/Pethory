@@ -9,6 +9,8 @@ import { DEPOSIT_NOTICE, SPECIES_OPTIONS } from './constants';
 import { formatDuration, formatLongDateFromIso, formatTime } from './datetime';
 import { formatCents } from './money';
 import { SummaryRow } from './SummaryRow';
+import type { TaxiBookingSelection } from './taxiBookingLogic';
+import { TaxiBookingSummaryRows } from './TaxiBookingSummary';
 import type { DetailsValues } from './types';
 
 interface ReviewStepProps {
@@ -20,6 +22,8 @@ interface ReviewStepProps {
   /** Mensagem de erro de rede/desconhecido (dados e chave são mantidos). */
   errorMessage: string | null;
   onSubmit: () => void;
+  /** Taxi Dog ligado e válido (null/ausente = sem Taxi Dog; resumo igual ao de sempre). */
+  taxi?: TaxiBookingSelection | null;
 }
 
 export function ReviewStep({
@@ -30,6 +34,7 @@ export function ReviewStep({
   submitting,
   errorMessage,
   onSubmit,
+  taxi = null,
 }: ReviewStepProps) {
   const timeZone = shop.timezone;
   const speciesLabel =
@@ -58,6 +63,9 @@ export function ReviewStep({
           <SummaryRow label="Pet">{`${values.petName.trim()} (${speciesLabel})`}</SummaryRow>
           {breed ? <SummaryRow label="Raça">{breed}</SummaryRow> : null}
           {notes ? <SummaryRow label="Observações">{notes}</SummaryRow> : null}
+          {taxi ? (
+            <TaxiBookingSummaryRows variant="review" taxi={taxi} servicePriceCents={service.price_cents} />
+          ) : null}
         </dl>
       </Card>
 

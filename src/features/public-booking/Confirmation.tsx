@@ -12,6 +12,8 @@ import type {
 import { formatDuration, formatLongDateFromIso, formatTime } from './datetime';
 import { buildWhatsappUrl } from './phone';
 import { SummaryRow } from './SummaryRow';
+import type { TaxiBookingSelection } from './taxiBookingLogic';
+import { TaxiBookingSummaryRows } from './TaxiBookingSummary';
 
 interface ConfirmationProps {
   shop: PublicEstablishment;
@@ -19,6 +21,8 @@ interface ConfirmationProps {
   appointment: CreatePublicAppointmentResult;
   petName: string;
   onNewBooking: () => void;
+  /** Taxi Dog do pedido, com o valor final (do servidor, se veio). null/ausente = sem Taxi Dog. */
+  taxi?: TaxiBookingSelection | null;
 }
 
 export function Confirmation({
@@ -27,6 +31,7 @@ export function Confirmation({
   appointment,
   petName,
   onNewBooking,
+  taxi = null,
 }: ConfirmationProps) {
   const timeZone = shop.timezone;
   const dateLabel = formatLongDateFromIso(appointment.starts_at, timeZone);
@@ -34,7 +39,9 @@ export function Confirmation({
   const duration = formatDuration(service.duration_minutes);
   const confirmed = appointment.status === 'confirmed';
 
-  const whatsappText = `Olá! Pedi um agendamento pela página do pet shop: ${service.name} para ${petName}, ${dateLabel} às ${timeLabel}. Aguardo a confirmação.`;
+  // O endereço do Taxi Dog nunca vai no link do WhatsApp.
+  const taxiText = taxi ? ' O pedido inclui Taxi Dog (busca e entrega).' : '';
+  const whatsappText = `Olá! Pedi um agendamento pela página do pet shop: ${service.name} para ${petName}, ${dateLabel} às ${timeLabel}.${taxiText} Aguardo a confirmação.`;
   const whatsappUrl = buildWhatsappUrl(shop.phone, whatsappText);
 
   return (
@@ -57,6 +64,13 @@ export function Confirmation({
             <SummaryRow label="Horário">
               {duration ? `${timeLabel} (${duration})` : timeLabel}
             </SummaryRow>
+            {taxi ? (
+              <TaxiBookingSummaryRows
+                variant="confirmation"
+                taxi={taxi}
+                servicePriceCents={service.price_cents}
+              />
+            ) : null}
             <SummaryRow label="Status">
               {confirmed ? (
                 <Badge tone="success">Confirmado</Badge>

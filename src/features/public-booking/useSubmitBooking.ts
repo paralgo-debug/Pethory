@@ -2,7 +2,7 @@
  * useSubmitBooking.ts — envia o pedido via RPC create_public_appointment.
  * Idempotência: uma chave UUID por tentativa. A mesma chave é reutilizada se os
  * dados e o horário forem os mesmos (toque duplo, rede lenta, "Tentar de novo").
- * Muda só quando dados/horário mudam, ou depois de sucesso.
+ * Muda só quando dados/horário mudam (inclusive os do Taxi Dog), ou depois de sucesso.
  */
 import { useCallback, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -12,6 +12,8 @@ import type {
   PetSpecies,
   PublicService,
 } from '../../lib/database.types';
+import { nextIdempotencyEntry, taxiFingerprint } from './taxiBookingLogic';
+import type { TaxiSubmitData } from './taxiBookingLogic';
 
 export type SubmitErrorCode =
   | 'slot_unavailable'
@@ -19,6 +21,8 @@ export type SubmitErrorCode =
   | 'too_far'
   | 'bookings_closed'
   | 'invalid_input'
+  | 'taxi_unavailable'
+  | 'taxi_size_not_accepted'
   | 'network'
   | 'busy';
 
@@ -36,6 +40,8 @@ export interface SubmitPayload {
   petSpecies: PetSpecies;
   petBreed: string;
   notes: string;
+  /** Taxi Dog ligado e válido; ausente/null = nada de Taxi Dog é enviado. */
+  taxi?: TaxiSubmitData | null;
 }
 
 /** crypto.randomUUID quando existe; senão getRandomValues; último recurso Math.random. */
@@ -55,6 +61,8 @@ function generateKey(): string {
 }
 
 function parseErrorCode(message: string): SubmitErrorCode {
+  if (message.includes('taxi_unavailable')) return 'taxi_unavailable';
+  if (message.includes('taxi_size_not_accepted')) return 'taxi_size_not_accepted';
   if (message.includes('slot_unavailable')) return 'slot_unavailable';
   if (message.includes('min_notice')) return 'min_notice';
   if (message.includes('too_far')) return 'too_far';
@@ -83,6 +91,7 @@ export function useSubmitBooking(slug: string): {
       busyRef.current = true;
       setSubmitting(true);
 
+      const taxi = payload.taxi ?? null;
       const fingerprint = JSON.stringify([
         slug,
         payload.service.id,
@@ -94,10 +103,9 @@ export function useSubmitBooking(slug: string): {
         payload.petSpecies,
         payload.petBreed.trim(),
         payload.notes.trim(),
+        ...taxiFingerprint(taxi),
       ]);
-      if (!keyRef.current || keyRef.current.fingerprint !== fingerprint) {
-        keyRef.current = { fingerprint, key: generateKey() };
-      }
+      keyRef.current = nextIdempotencyEntry(keyRef.current, fingerprint, generateKey);
       const idempotencyKey = keyRef.current.key;
 
       try {
@@ -116,6 +124,10 @@ export function useSubmitBooking(slug: string): {
           p_pet_breed: orNull(payload.petBreed),
           p_customer_notes: orNull(payload.notes),
           p_idempotency_key: idempotencyKey,
+          // Só envia os campos do Taxi Dog quando está ligado e válido.
+          ...(taxi
+            ? { p_taxi: true, p_taxi_size: taxi.size, p_taxi_address: taxi.address.trim() }
+            : {}),
         });
         if (error) return { ok: false, code: parseErrorCode(error.message) };
 

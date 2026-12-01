@@ -11,6 +11,7 @@ import type {
   CreatePublicAppointmentResult,
   PublicEstablishment,
   PublicService,
+  TaxiPublicConfig,
 } from '../../lib/database.types';
 import { Confirmation } from './Confirmation';
 import { STEP_LABELS, STEP_TITLES, TOTAL_STEPS } from './constants';
@@ -18,6 +19,16 @@ import { DateTimeStep } from './DateTimeStep';
 import { DetailsStep } from './DetailsStep';
 import { ReviewStep } from './ReviewStep';
 import { ServiceList } from './ServiceList';
+import { fetchTaxiConfig } from './taxiBookingApi';
+import {
+  createTaxiDraft,
+  finalizeTaxiSelection,
+  hasTaxiOffer,
+  reconcileTaxiDraft,
+  resolveTaxiSelection,
+  toSubmitData,
+} from './taxiBookingLogic';
+import type { TaxiBookingDraft, TaxiBookingSelection } from './taxiBookingLogic';
 import type { BookingDraft, DetailsValues } from './types';
 import { useSubmitBooking } from './useSubmitBooking';
 import type { SubmitErrorCode } from './useSubmitBooking';
@@ -40,6 +51,8 @@ interface ConfirmationData {
   appointment: CreatePublicAppointmentResult;
   service: PublicService;
   petName: string;
+  /** Taxi Dog do pedido com o valor final; null = sem Taxi Dog. */
+  taxi: TaxiBookingSelection | null;
 }
 
 const EMPTY_DETAILS: DetailsValues = {
@@ -67,6 +80,14 @@ const TOO_FAR: Notice = {
   text: 'Ainda não é possível agendar tão longe. Escolha uma data mais próxima.',
 };
 const INVALID_INPUT: Notice = { tone: 'danger', text: 'Confira os dados informados.' };
+const TAXI_UNAVAILABLE: Notice = {
+  tone: 'warning',
+  text: 'O Taxi Dog não está disponível neste momento. Remova o Taxi Dog e envie de novo, ou recarregue a página.',
+};
+const TAXI_SIZE_NOT_ACCEPTED: Notice = {
+  tone: 'warning',
+  text: 'Este pet shop não aceita Taxi Dog para esse porte. Escolha outro porte ou remova o Taxi Dog.',
+};
 
 function collectServices(shop: PublicEstablishment): PublicService[] {
   return [...shop.categories.flatMap((category) => category.services), ...shop.uncategorized_services];
@@ -90,10 +111,25 @@ export function BookingFlow({ shop, initialServiceId, onExit, onBookingsClosed }
   const [forceShowErrors, setForceShowErrors] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<ConfirmationData | null>(null);
+  // Taxi Dog: configuração do pet shop (pode ser recarregada após erro) e o que o tutor preencheu.
+  // Tudo só em memória; o endereço nunca é guardado fora daqui.
+  const [taxiConfig, setTaxiConfig] = useState<TaxiPublicConfig | null>(shop.taxi ?? null);
+  const [taxiDraft, setTaxiDraft] = useState<TaxiBookingDraft>(() => createTaxiDraft(shop.taxi ?? null));
   const containerRef = useRef<HTMLDivElement>(null);
   const { submit, submitting } = useSubmitBooking(shop.slug);
 
   const service = services.find((item) => item.id === draft.serviceId) ?? null;
+  const taxiSelection = resolveTaxiSelection(taxiDraft, taxiConfig);
+
+  // Se o pai entregar dados novos do pet shop, acompanha o Taxi Dog.
+  useEffect(() => {
+    setTaxiConfig(shop.taxi ?? null);
+  }, [shop]);
+
+  // Mantém o rascunho coerente com a configuração (porte que saiu da lista, Taxi Dog desativado).
+  useEffect(() => {
+    setTaxiDraft((current) => reconcileTaxiDraft(current, taxiConfig));
+  }, [taxiConfig]);
 
   // A cada mudança de tela: volta ao topo e move o foco para o contêiner.
   useEffect(() => {
@@ -132,6 +168,24 @@ export function BookingFlow({ shop, initialServiceId, onExit, onBookingsClosed }
     setDraft((current) => ({ ...current, ...patch }));
   }, []);
 
+  const handleTaxiChange = useCallback((patch: Partial<TaxiBookingDraft>) => {
+    setTaxiDraft((current) => ({ ...current, ...patch }));
+  }, []);
+
+  /** O banco recusou o Taxi Dog: volta ao passo dos dados sem perder nada e recarrega as opções. */
+  const handleTaxiRejected = async (reason: 'unavailable' | 'size') => {
+    if (reason === 'unavailable') {
+      setTaxiDraft((current) => ({ ...current, enabled: false }));
+      goTo(3, TAXI_UNAVAILABLE);
+    } else {
+      setTaxiDraft((current) => ({ ...current, size: null }));
+      setForceShowErrors(true);
+      goTo(3, TAXI_SIZE_NOT_ACCEPTED);
+    }
+    const result = await fetchTaxiConfig(shop.slug);
+    if (result.ok) setTaxiConfig(result.taxi);
+  };
+
   const handleSubmitError = (code: SubmitErrorCode) => {
     switch (code) {
       case 'slot_unavailable':
@@ -153,6 +207,12 @@ export function BookingFlow({ shop, initialServiceId, onExit, onBookingsClosed }
         setForceShowErrors(true);
         goTo(3, INVALID_INPUT);
         break;
+      case 'taxi_unavailable':
+        void handleTaxiRejected('unavailable');
+        break;
+      case 'taxi_size_not_accepted':
+        void handleTaxiRejected('size');
+        break;
       case 'busy':
         break;
       default:
@@ -162,6 +222,12 @@ export function BookingFlow({ shop, initialServiceId, onExit, onBookingsClosed }
 
   const handleSubmit = async () => {
     if (!service || !draft.slot) return;
+    // Taxi Dog ligado mas inválido (ex.: opções mudaram): volta ao passo dos dados.
+    if (taxiDraft.enabled && hasTaxiOffer(taxiConfig) && !taxiSelection) {
+      setForceShowErrors(true);
+      goTo(3);
+      return;
+    }
     setSubmitError(null);
     const outcome = await submit({
       service,
@@ -173,12 +239,14 @@ export function BookingFlow({ shop, initialServiceId, onExit, onBookingsClosed }
       petSpecies: draft.petSpecies,
       petBreed: draft.petBreed,
       notes: draft.notes,
+      taxi: toSubmitData(taxiSelection),
     });
     if (outcome.ok) {
       setConfirmation({
         appointment: outcome.appointment,
         service,
         petName: draft.petName.trim(),
+        taxi: finalizeTaxiSelection(taxiSelection, outcome.appointment),
       });
     } else {
       handleSubmitError(outcome.code);
@@ -196,6 +264,7 @@ export function BookingFlow({ shop, initialServiceId, onExit, onBookingsClosed }
       date: null,
       slot: null,
     }));
+    setTaxiDraft(createTaxiDraft(taxiConfig));
     setConfirmation(null);
     setNotice(null);
     setSubmitError(null);
@@ -212,6 +281,7 @@ export function BookingFlow({ shop, initialServiceId, onExit, onBookingsClosed }
           appointment={confirmation.appointment}
           petName={confirmation.petName}
           onNewBooking={handleNewBooking}
+          taxi={confirmation.taxi}
         />
       </div>
     );
@@ -246,6 +316,9 @@ export function BookingFlow({ shop, initialServiceId, onExit, onBookingsClosed }
         onChange={handleDetailsChange}
         onContinue={() => goTo(4)}
         forceShowErrors={forceShowErrors}
+        taxiConfig={taxiConfig}
+        taxi={taxiDraft}
+        onTaxiChange={handleTaxiChange}
       />
     );
   } else if (draft.slot) {
@@ -258,6 +331,7 @@ export function BookingFlow({ shop, initialServiceId, onExit, onBookingsClosed }
         submitting={submitting}
         errorMessage={submitError}
         onSubmit={handleSubmit}
+        taxi={taxiSelection}
       />
     );
   } else {

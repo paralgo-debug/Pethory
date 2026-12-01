@@ -5,9 +5,16 @@
  */
 import { useState } from 'react';
 import { Button, SelectField, TextArea, TextField } from '../../components';
-import type { PetSpecies } from '../../lib/database.types';
+import type { PetSpecies, TaxiPublicConfig } from '../../lib/database.types';
 import { LIMITS, SPECIES_OPTIONS } from './constants';
 import { formatPhone } from './phone';
+import { hasTaxiOffer, validateTaxi } from './taxiBookingLogic';
+import type { TaxiBookingDraft } from './taxiBookingLogic';
+import {
+  TAXI_ADDRESS_FIELD_ID,
+  TAXI_SIZE_GROUP_ID,
+  TaxiBookingSection,
+} from './TaxiBookingSection';
 import type { DetailsErrors, DetailsField, DetailsValues } from './types';
 import { validateDetails } from './validation';
 
@@ -16,6 +23,10 @@ interface DetailsStepProps {
   onChange: (patch: Partial<DetailsValues>) => void;
   onContinue: () => void;
   forceShowErrors: boolean;
+  /** Taxi Dog do pet shop (null/ausente = não oferece; o bloco não aparece). */
+  taxiConfig?: TaxiPublicConfig | null;
+  taxi?: TaxiBookingDraft;
+  onTaxiChange?: (patch: Partial<TaxiBookingDraft>) => void;
 }
 
 const FIELD_IDS: Record<DetailsField, string> = {
@@ -40,12 +51,23 @@ function isPetSpecies(value: string): value is PetSpecies {
   return value === 'dog' || value === 'cat' || value === 'other';
 }
 
-export function DetailsStep({ values, onChange, onContinue, forceShowErrors }: DetailsStepProps) {
+export function DetailsStep({
+  values,
+  onChange,
+  onContinue,
+  forceShowErrors,
+  taxiConfig = null,
+  taxi,
+  onTaxiChange,
+}: DetailsStepProps) {
   const [touched, setTouched] = useState<Partial<Record<DetailsField, boolean>>>({});
   const [attempted, setAttempted] = useState(false);
+  const [taxiAddressTouched, setTaxiAddressTouched] = useState(false);
 
   const errors: DetailsErrors = validateDetails(values);
   const showAll = attempted || forceShowErrors;
+  const showTaxi = hasTaxiOffer(taxiConfig) && taxi !== undefined && onTaxiChange !== undefined;
+  const taxiErrors = taxi ? validateTaxi(taxi, taxiConfig) : {};
   const errorFor = (field: DetailsField): string | undefined =>
     showAll || touched[field] ? errors[field] : undefined;
   const touch = (field: DetailsField) => () =>
@@ -56,6 +78,13 @@ export function DetailsStep({ values, onChange, onContinue, forceShowErrors }: D
     if (firstInvalid) {
       setAttempted(true);
       document.getElementById(FIELD_IDS[firstInvalid])?.focus();
+      return;
+    }
+    if (showTaxi && (taxiErrors.size || taxiErrors.address)) {
+      setAttempted(true);
+      setTaxiAddressTouched(true);
+      const targetId = taxiErrors.size ? TAXI_SIZE_GROUP_ID : TAXI_ADDRESS_FIELD_ID;
+      document.getElementById(targetId)?.focus();
       return;
     }
     onContinue();
@@ -151,6 +180,17 @@ export function DetailsStep({ values, onChange, onContinue, forceShowErrors }: D
         onBlur={touch('notes')}
         error={errorFor('notes')}
       />
+
+      {showTaxi && taxiConfig && taxi && onTaxiChange ? (
+        <TaxiBookingSection
+          config={taxiConfig}
+          taxi={taxi}
+          onChange={onTaxiChange}
+          sizeError={showAll ? taxiErrors.size : undefined}
+          addressError={showAll || taxiAddressTouched ? taxiErrors.address : undefined}
+          onAddressBlur={() => setTaxiAddressTouched(true)}
+        />
+      ) : null}
 
       <p className="text-sm text-muted">Usamos seus dados somente para este agendamento.</p>
 
