@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom";
 import { Button, ConfirmDialog, InlineAlert, PageHeader, Skeleton } from "../../components";
 import { useAuth } from "../auth";
-import type { EstablishmentRow } from "../../lib/database.types";
+import type { EstablishmentRow, TaxiSettingsRow } from "../../lib/database.types";
 import { settingsFetchEstablishment } from "./settingsApi";
 import { SettingsBusinessSection } from "./SettingsBusinessSection";
 import { SettingsHoursSection } from "./SettingsHoursSection";
@@ -11,10 +11,18 @@ import { SettingsPhotosSection } from "./SettingsPhotosSection";
 import { SettingsPublishSection } from "./SettingsPublishSection";
 import { SettingsRulesSection } from "./SettingsRulesSection";
 import { SettingsSectionList } from "./SettingsSectionList";
-import { settingsIsSectionKey, type SettingsSectionKey, type SettingsSectionProps } from "./settingsSections";
+import {
+  settingsIsSectionKey,
+  settingsSetTaxiSummary,
+  type SettingsSectionKey,
+  type SettingsSectionProps,
+} from "./settingsSections";
 import { SettingsSlugSection } from "./SettingsSlugSection";
 import { SettingsVisualSection } from "./SettingsVisualSection";
 import { useSettingsIsWide } from "./settingsUseWide";
+import { taxiSettingsFetch } from "./taxiSettingsApi";
+import { taxiSummaryFromRow } from "./taxiSettingsLogic";
+import { TaxiSettingsSection } from "./TaxiSettingsSection";
 
 type Target = SettingsSectionKey | "list";
 
@@ -25,8 +33,10 @@ export function SettingsPage() {
   const [shop, setShop] = useState<EstablishmentRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingTarget, setPendingTarget] = useState<Target | null>(null);
+  const [, setSummaryTick] = useState(0);
   const dirtyRef = useRef(false);
   const loadId = useRef(0);
+  const taxiSeq = useRef(0);
   const establishmentId = establishment?.id ?? null;
 
   const load = useCallback(async (id: string) => {
@@ -45,6 +55,34 @@ export function SettingsPage() {
       loadId.current += 1;
     };
   }, [establishmentId, load]);
+
+  // Taxi Dog summary for the section list ("Desativado" / "Ativo: N portes"). A newer value always wins.
+  const showTaxiSummary = useCallback((row: TaxiSettingsRow | null) => {
+    settingsSetTaxiSummary(taxiSummaryFromRow(row));
+    setSummaryTick((n) => n + 1);
+  }, []);
+
+  const onTaxiChanged = useCallback(
+    (row: TaxiSettingsRow | null) => {
+      taxiSeq.current += 1;
+      showTaxiSummary(row);
+    },
+    [showTaxiSummary],
+  );
+
+  useEffect(() => {
+    if (!establishmentId) return undefined;
+    const seq = ++taxiSeq.current;
+    let cancelled = false;
+    settingsSetTaxiSummary(null);
+    void taxiSettingsFetch(establishmentId).then((res) => {
+      if (cancelled || seq !== taxiSeq.current || res.error !== null) return;
+      showTaxiSummary(res.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [establishmentId, showTaxiSummary]);
 
   // Warns before closing the tab with unsaved changes.
   useEffect(() => {
@@ -150,6 +188,9 @@ export function SettingsPage() {
       break;
     case "regras":
       content = <SettingsRulesSection key="regras" {...sectionProps} />;
+      break;
+    case "taxi":
+      content = <TaxiSettingsSection key="taxi" {...sectionProps} onTaxiChanged={onTaxiChanged} />;
       break;
     case "endereco":
       content = <SettingsSlugSection key="endereco" {...sectionProps} />;
