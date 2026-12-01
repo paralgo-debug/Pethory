@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
-import { Button, ToastProvider } from "./components";
+import { ToastProvider } from "./components";
 import {
   AuthProvider,
   ForgotPasswordPage,
@@ -9,7 +9,6 @@ import {
   RequireSuperadmin,
   ResetPasswordPage,
   SignupPage,
-  useAuth,
 } from "./features/auth";
 import { LandingPage } from "./features/institutional";
 import {
@@ -28,6 +27,14 @@ import {
   NewAppointmentPage,
 } from "./features/dashboard";
 import { OnboardingPage } from "./features/onboarding";
+import {
+  AdminEstablishmentDetailPage,
+  AdminEstablishmentsPage,
+  AdminLayout,
+  AdminNotificationsPage,
+  AdminOverviewPage,
+  AdminPlansPage,
+} from "./features/superadmin/adminExports";
 import { SettingsPage } from "./features/settings/settingsExports";
 import {
   WhatsappMessagesSection,
@@ -42,25 +49,6 @@ import { PublicBookingPage } from "./features/public-booking";
 
 // Página de demonstração dos componentes (rota /design)
 const ComponentsDemo = lazy(() => import("./components/ComponentsDemo"));
-
-// Telas provisórias: serão substituídas pelas telas reais das próximas etapas.
-function ComingSoon({ title }: { title: string }) {
-  const { user, signOut } = useAuth();
-  return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-5 py-10">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="text-sm text-muted">Esta área ainda está em construção.</p>
-      {user ? (
-        <>
-          <p className="text-sm">Você está conectado como {user.email}.</p>
-          <Button variant="secondary" onClick={() => void signOut()}>
-            Sair
-          </Button>
-        </>
-      ) : null}
-    </main>
-  );
-}
 
 export default function App() {
   return (
@@ -103,7 +91,13 @@ export default function App() {
               </Route>
             </Route>
             <Route element={<RequireSuperadmin />}>
-              <Route path="/superadmin/*" element={<ComingSoon title="Painel superadmin" />} />
+              <Route path="/superadmin" element={<AdminLayout />}>
+                <Route index element={<AdminOverviewPage />} />
+                <Route path="estabelecimentos" element={<AdminEstablishmentsPage />} />
+                <Route path="estabelecimentos/:id" element={<AdminEstablishmentDetailPage />} />
+                <Route path="planos" element={<AdminPlansPage />} />
+                <Route path="notificacoes" element={<AdminNotificationsPage />} />
+              </Route>
             </Route>
             <Route path="*" element={<LandingPage />} />
           </Routes>
