@@ -58,6 +58,8 @@ import {
 } from "./format";
 import { useShopTimeZone } from "./hooks";
 import { StatusBadge } from "./AppointmentCard";
+import { TaxiPanelSection } from "./TaxiPanelSection";
+import { hasTaxiDog } from "./taxiPanelLogic";
 import { toAppointmentRow, type AppointmentContext, type AppointmentDetail } from "./types";
 
 export interface AppointmentDetailPageProps {
@@ -319,6 +321,16 @@ export function AppointmentDetailPage({ renderExtras }: AppointmentDetailPagePro
           <p className="mt-2 text-sm text-muted">Serviço não encontrado.</p>
         )}
       </Card>
+
+      {/* Taxi Dog (só quando o tutor pediu) */}
+      {hasTaxiDog(a) && (
+        <TaxiPanelSection
+          taxiSize={a.taxi_size}
+          taxiPriceCents={a.taxi_price_cents}
+          taxiAddress={a.taxi_address}
+          servicePriceCents={a.service ? a.service.price_cents : undefined}
+        />
+      )}
 
       {/* Adiantamento */}
       {a.deposit_status !== "not_required" && (

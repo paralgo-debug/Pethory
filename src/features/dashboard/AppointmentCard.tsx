@@ -2,6 +2,8 @@
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, Icon, Skeleton } from "../../components";
 import type { AppointmentListItem } from "./types";
+import { TaxiPanelBadge } from "./TaxiPanelBadge";
+import { hasTaxiDog } from "./taxiPanelLogic";
 import { formatTimeRange } from "./datetime";
 import {
   DEPOSIT_LABELS,
@@ -31,6 +33,7 @@ export function AppointmentCard({ item, timeZone, onConfirm, confirming, disable
     ? `${item.pet.name} (${labelOf(SPECIES_LABELS, item.pet.species)})`
     : "Pet não encontrado";
   const showConfirm = Boolean(onConfirm) && item.status === "pending";
+  const showTaxi = hasTaxiDog(item);
 
   return (
     <Card padding="none" className="overflow-hidden">
@@ -55,7 +58,7 @@ export function AppointmentCard({ item, timeZone, onConfirm, confirming, disable
           <Icon name="user" size={14} className="shrink-0" />
           <span className="truncate">{item.tutor?.name ?? "Tutor não encontrado"}</span>
         </p>
-        {(item.deposit_status !== "not_required" || item.source === "manual") && (
+        {(item.deposit_status !== "not_required" || item.source === "manual" || showTaxi) && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {item.deposit_status !== "not_required" && (
               <Badge tone={depositTone(item.deposit_status)}>
@@ -63,6 +66,7 @@ export function AppointmentCard({ item, timeZone, onConfirm, confirming, disable
               </Badge>
             )}
             {item.source === "manual" && <Badge tone="neutral">Manual</Badge>}
+            {showTaxi && <TaxiPanelBadge />}
           </div>
         )}
       </Link>

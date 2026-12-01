@@ -98,6 +98,7 @@ export const SIZE_LABELS: Record<PetSize, string> = {
   small: "Pequeno",
   medium: "Médio",
   large: "Grande",
+  giant: "Gigante",
 };
 
 export const DEPOSIT_LABELS: Record<DepositStatus, string> = {
