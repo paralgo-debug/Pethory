@@ -1,6 +1,6 @@
 /**
  * database.types.ts — Pethory
- * Tipos escritos à mão a partir das migrações 001–004 (não é saída da CLI).
+ * Tipos escritos à mão a partir das migrações 001–004 e 007 (Taxi Dog) (não é saída da CLI).
  * Datas/horas (timestamptz) chegam como string ISO 8601. Dinheiro em centavos.
  * `time` chega como "HH:MM:SS". `date` como "YYYY-MM-DD".
  */
@@ -11,7 +11,7 @@ export type BillingCycle = 'monthly' | 'quarterly' | 'semiannual' | 'annual';
 export type SubscriptionStatus =
   | 'active' | 'pending_payment' | 'past_due' | 'suspended' | 'cancelled';
 export type PetSpecies = 'dog' | 'cat' | 'other';
-export type PetSize = 'small' | 'medium' | 'large';
+export type PetSize = 'small' | 'medium' | 'large' | 'giant';
 export type AppointmentStatus =
   | 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show' | 'reschedule_proposed';
 export type AppointmentSource = 'public' | 'manual';
@@ -21,12 +21,17 @@ export type WhatsappMessageType =
   | 'confirmation' | 'deposit_request' | 'reminder_3d' | 'reminder_1d'
   | 'cancellation' | 'reschedule' | 'custom';
 export type WhatsappMessageStatus = 'prepared' | 'opened' | 'sent_confirmed';
+/** Porte transportado pelo Taxi Dog (mesmos valores de PetSize) */
+export type TaxiSize = 'small' | 'medium' | 'large' | 'giant';
+/** 'single' = preço único para todos os portes aceitos; 'by_size' = preço por porte */
+export type TaxiPricingMode = 'single' | 'by_size';
 
 /** Mensagens de erro (error.message) devolvidas pelas funções e triggers. */
 export type DatabaseErrorCode =
   | 'invalid_input' | 'bookings_closed' | 'slot_unavailable' | 'min_notice' | 'too_far'
   | 'not_authenticated' | 'subscription_not_found'
-  | 'forbidden_field' | 'forbidden_field: status' | 'forbidden_field: status/owner_user_id';
+  | 'forbidden_field' | 'forbidden_field: status' | 'forbidden_field: status/owner_user_id'
+  | 'taxi_unavailable' | 'taxi_size_not_accepted';
 
 // ---------- Linhas das tabelas ----------
 export interface SuperadminRow {
@@ -196,6 +201,13 @@ export interface AppointmentRow {
   cancel_reason: string | null;
   cancelled_by: CancelledBy | null;
   idempotency_key: string | null;
+  /** Taxi Dog: false => taxi_size, taxi_price_cents e taxi_address são null; true => os três preenchidos */
+  taxi_requested: boolean;
+  taxi_size: TaxiSize | null;
+  /** Valor do Taxi Dog (busca e entrega) congelado no pedido, em centavos */
+  taxi_price_cents: number | null;
+  /** Endereço de busca/entrega (5 a 300 caracteres). Dado pessoal: só o dono do pet shop lê. */
+  taxi_address: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -224,6 +236,26 @@ export interface AdminNotificationRow {
   read_at: string | null;
 }
 
+/** Configuração do Taxi Dog (1 linha por pet shop; sem linha = desativado). Só o dono lê/altera. */
+export interface TaxiSettingsRow {
+  establishment_id: string;
+  enabled: boolean;
+  pricing_mode: TaxiPricingMode;
+  /** Obrigatório quando enabled e pricing_mode = 'single' */
+  single_price_cents: number | null;
+  /** Portes aceitos, sem repetição; não pode ser vazio quando enabled */
+  accepted_sizes: TaxiSize[];
+  /** Obrigatórios quando enabled, pricing_mode = 'by_size' e o porte está em accepted_sizes */
+  price_small_cents: number | null;
+  price_medium_cents: number | null;
+  price_large_cents: number | null;
+  price_giant_cents: number | null;
+  /** Texto curto por porte (até 80 caracteres), ex.: { small: "até 10 kg" } */
+  size_descriptions: Partial<Record<TaxiSize, string>>;
+  created_at: string;
+  updated_at: string;
+}
+
 // ---------- RPCs: retornos ----------
 export interface PublicService {
   id: string;
@@ -240,6 +272,18 @@ export interface PublicCategory {
   name: string;
   sort_order: number;
   services: PublicService[];
+}
+
+/** Porte aceito pelo Taxi Dog, com preço já resolvido (centavos) */
+export interface TaxiPublicSize {
+  size: TaxiSize;
+  price_cents: number;
+  description: string | null;
+}
+
+/** Só os portes aceitos, na ordem small, medium, large, giant */
+export interface TaxiPublicConfig {
+  sizes: TaxiPublicSize[];
 }
 
 export interface PublicEstablishment {
@@ -265,6 +309,8 @@ export interface PublicEstablishment {
   /** Serviços ativos sem categoria */
   uncategorized_services: PublicService[];
   business_hours: { weekday: number; opens_at: string; closes_at: string }[];
+  /** null quando o pet shop não oferece Taxi Dog */
+  taxi: TaxiPublicConfig | null;
 }
 
 export interface AvailableSlot {
@@ -277,6 +323,9 @@ export interface CreatePublicAppointmentResult {
   status: AppointmentStatus;
   starts_at: string;
   ends_at: string;
+  taxi_requested: boolean;
+  /** Valor do Taxi Dog congelado; null se não pediu */
+  taxi_price_cents: number | null;
 }
 
 // ---------- RPCs: argumentos ----------
@@ -302,6 +351,12 @@ export interface CreatePublicAppointmentArgs {
   p_customer_notes: string | null;
   /** 8 a 100 caracteres; use um UUID gerado por tentativa de envio */
   p_idempotency_key: string | null;
+  /** Pedir Taxi Dog (padrão false). Com false, p_taxi_size e p_taxi_address são ignorados. */
+  p_taxi?: boolean;
+  /** Obrigatório com p_taxi = true: porte do pet neste pedido (precisa ser aceito pelo pet shop) */
+  p_taxi_size?: TaxiSize | null;
+  /** Obrigatório com p_taxi = true: endereço de busca e entrega (5 a 300 caracteres) */
+  p_taxi_address?: string | null;
 }
 export interface RequestSubscriptionCancellationArgs { p_reason: string | null }
 
